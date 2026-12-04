@@ -1,26 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Calendar,
   Download,
   FileDown,
   Filter,
-  Fuel,
-  HardHat,
   MessageCircle,
   ReceiptText,
   RotateCcw,
   TrendingUp,
   Trophy,
   Users,
-  Wrench,
 } from 'lucide-react';
 import { FleetStore } from '../hooks/useFleetStore';
-import { DriverEntryType, GstRate } from '../types';
+import { DriverEntryType } from '../types';
 import { LanguageCode, getTranslation } from '../utils/i18n';
 import {
   buildPartyWhatsAppMessage,
   buildWhatsAppUrl,
-  formatDateIN,
   formatINR,
   formatNumberIN,
   round2,
@@ -55,6 +50,7 @@ function getMonthStartISO(): string {
 
 export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsScreenProps) {
   const { data, partyBalances } = store;
+  const isHi = lang === 'hi';
 
   const [preset, setPreset] = useState<DatePreset>('ALL');
   const [startDate, setStartDate] = useState<string>('');
@@ -198,8 +194,8 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
     const rows: string[][] = [];
 
     audit.workLogs.forEach((w) => {
-      const mName = machineMap.get(w.machineId)?.name ?? 'Machine';
-      const pName = partyMap.get(w.partyId)?.name ?? 'Party';
+      const mName = machineMap.get(w.machineId)?.name ?? (isHi ? 'मशीन' : 'Machine');
+      const pName = partyMap.get(w.partyId)?.name ?? (isHi ? 'पार्टी' : 'Party');
       rows.push([
         'Work Log',
         w.date,
@@ -210,7 +206,7 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
     });
 
     audit.payments.forEach((p) => {
-      const pName = partyMap.get(p.partyId)?.name ?? 'Party';
+      const pName = partyMap.get(p.partyId)?.name ?? (isHi ? 'पार्टी' : 'Party');
       rows.push([
         'Payment Received',
         p.date,
@@ -221,7 +217,7 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
     });
 
     audit.dieselLogs.forEach((d) => {
-      const mName = machineMap.get(d.machineId)?.name ?? 'Machine';
+      const mName = machineMap.get(d.machineId)?.name ?? (isHi ? 'मशीन' : 'Machine');
       rows.push([
         'Diesel Expense',
         d.date,
@@ -232,7 +228,7 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
     });
 
     audit.maintenanceExpenses.forEach((e) => {
-      const mName = machineMap.get(e.machineId)?.name ?? 'Machine';
+      const mName = machineMap.get(e.machineId)?.name ?? (isHi ? 'मशीन' : 'Machine');
       rows.push([
         'Maintenance',
         e.date,
@@ -252,7 +248,7 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    onNotify('CSV audit ledger exported successfully');
+    onNotify(isHi ? 'CSV ऑडिट लेज़र सफलतापूर्वक डाउनलोड हो गया' : 'CSV audit ledger exported successfully');
   };
 
   return (
@@ -389,7 +385,9 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
           <div>
             <h3 className="text-sm font-bold text-slate-900">{getTranslation(lang, 'masterPnl')}</h3>
             <p className="text-[11px] text-slate-500">
-              {audit.workLogs.length} work logs · {audit.dieselLogs.length} diesel fills · {audit.maintenanceExpenses.length} repair bills
+              {isHi
+                ? `${audit.workLogs.length} काम लॉग · ${audit.dieselLogs.length} डीजल एंट्री · ${audit.maintenanceExpenses.length} मरम्मत बिल`
+                : `${audit.workLogs.length} work logs · ${audit.dieselLogs.length} diesel fills · ${audit.maintenanceExpenses.length} repair bills`}
             </p>
           </div>
         </div>
@@ -401,7 +399,9 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
               {formatINR(audit.grossRevenue)}
             </p>
             <p className="text-[10px] text-slate-400 mt-0.5">
-              Base: {formatINR(audit.baseRevenue)} · GST: {formatINR(audit.totalGst)}
+              {isHi
+                ? `मूल राशि: ${formatINR(audit.baseRevenue)} · GST: ${formatINR(audit.totalGst)}`
+                : `Base: ${formatINR(audit.baseRevenue)} · GST: ${formatINR(audit.totalGst)}`}
             </p>
           </div>
 
@@ -445,7 +445,11 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
                 <span>{getTranslation(lang, 'dieselAndFuel')}</span>
                 <span className="font-mono">{formatINR(audit.totalDieselCost)}</span>
               </div>
-              <p className="text-[10px] text-rose-700 font-mono">{formatNumberIN(audit.totalDieselLiters)} Liters consumed</p>
+              <p className="text-[10px] text-rose-700 font-mono">
+                {isHi
+                  ? `${formatNumberIN(audit.totalDieselLiters)} लीटर डीजल खपत`
+                  : `${formatNumberIN(audit.totalDieselLiters)} Liters consumed`}
+              </p>
             </div>
 
             <div className="bg-violet-50/70 rounded-xl p-3 border border-violet-100">
@@ -453,7 +457,11 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
                 <span>{getTranslation(lang, 'maintenanceAndSpares')}</span>
                 <span className="font-mono">{formatINR(audit.totalMaintenanceCost)}</span>
               </div>
-              <p className="text-[10px] text-violet-700 font-mono">{audit.maintenanceExpenses.length} repair bills</p>
+              <p className="text-[10px] text-violet-700 font-mono">
+                {isHi
+                  ? `${audit.maintenanceExpenses.length} मरम्मत बिल`
+                  : `${audit.maintenanceExpenses.length} repair bills`}
+              </p>
             </div>
 
             <div className="bg-teal-50/70 rounded-xl p-3 border border-teal-100">
@@ -461,7 +469,9 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
                 <span>{getTranslation(lang, 'driverWagesBhatta')}</span>
                 <span className="font-mono">{formatINR(audit.totalDriverCost)}</span>
               </div>
-              <p className="text-[10px] text-teal-700 font-mono">{data.drivers.length} operators</p>
+              <p className="text-[10px] text-teal-700 font-mono">
+                {isHi ? `${data.drivers.length} ड्राइवर / ऑपरेटर` : `${data.drivers.length} operators`}
+              </p>
             </div>
           </div>
         </div>
@@ -475,26 +485,40 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900">{getTranslation(lang, 'machineLeaderboard')}</h3>
-            <p className="text-[11px] text-slate-500">Ranked by net operating profit (Base Revenue - Total Expenses)</p>
+            <p className="text-[11px] text-slate-500">
+              {isHi
+                ? 'शुद्ध लाभ (मूल आय − कुल खर्च) के अनुसार क्रमबद्ध'
+                : 'Ranked by net operating profit (Base Revenue - Total Expenses)'}
+            </p>
           </div>
         </div>
 
         {audit.machineLeaderboard.length === 0 ? (
-          <p className="text-xs text-slate-400 italic py-4 text-center">No machine records found for selected filter.</p>
+          <p className="text-xs text-slate-400 italic py-4 text-center">
+            {isHi ? 'चुने गए फ़िल्टर के लिए कोई मशीन रिकॉर्ड नहीं मिला।' : 'No machine records found for selected filter.'}
+          </p>
         ) : (
           <div className="divide-y divide-slate-100">
             {audit.machineLeaderboard.map((item, index) => (
               <div key={item.machine.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-3">
-                  <div className={`w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
-                    index === 0 ? 'bg-amber-100 text-amber-800' : index === 1 ? 'bg-slate-200 text-slate-700' : 'bg-slate-100 text-slate-600'
-                  }`}>
+                  <div
+                    className={`w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
+                      index === 0
+                        ? 'bg-amber-100 text-amber-800'
+                        : index === 1
+                        ? 'bg-slate-200 text-slate-700'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
                     #{index + 1}
                   </div>
                   <div>
                     <p className="font-bold text-slate-900">{item.machine.name}</p>
                     <p className="text-[11px] text-slate-500 font-mono">
-                      {item.workLogCount} work shifts · Rev: {formatINR(item.baseRevenue)} · Exp: {formatINR(item.totalExpenses)}
+                      {isHi
+                        ? `${item.workLogCount} शिफ्ट · आय: ${formatINR(item.baseRevenue)} · खर्च: ${formatINR(item.totalExpenses)}`
+                        : `${item.workLogCount} work shifts · Rev: ${formatINR(item.baseRevenue)} · Exp: ${formatINR(item.totalExpenses)}`}
                     </p>
                   </div>
                 </div>
@@ -503,7 +527,7 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
                   <p className={`text-sm sm:text-base font-extrabold ${item.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                     {formatINR(item.netProfit)}
                   </p>
-                  <p className="text-[10px] text-slate-400">Net Profit</p>
+                  <p className="text-[10px] text-slate-400">{isHi ? 'शुद्ध लाभ' : 'Net Profit'}</p>
                 </div>
               </div>
             ))}
@@ -518,32 +542,46 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
             <ReceiptText className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">GST Tax Ledger (CGST & SGST Summary)</h3>
-            <p className="text-[11px] text-slate-500">Output tax liability calculated on work log base amounts</p>
+            <h3 className="text-sm font-bold text-slate-900">
+              {isHi ? 'GST टैक्स लेज़र (CGST और SGST सारांश)' : 'GST Tax Ledger (CGST & SGST Summary)'}
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              {isHi
+                ? 'वर्क लॉग मूल राशि पर आधारित आउटपुट टैक्स देनदारी'
+                : 'Output tax liability calculated on work log base amounts'}
+            </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-            <p className="text-[11px] font-medium text-slate-500">Total Taxable</p>
+            <p className="text-[11px] font-medium text-slate-500">
+              {isHi ? 'कुल कर योग्य राशि' : 'Total Taxable'}
+            </p>
             <p className="mt-0.5 text-sm sm:text-base font-bold font-mono tabular-nums text-slate-900">
               {formatINR(audit.baseRevenue)}
             </p>
           </div>
           <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-            <p className="text-[11px] font-medium text-slate-500">Total CGST</p>
+            <p className="text-[11px] font-medium text-slate-500">
+              {isHi ? 'कुल CGST' : 'Total CGST'}
+            </p>
             <p className="mt-0.5 text-sm sm:text-base font-bold font-mono tabular-nums text-indigo-700">
               {formatINR(audit.cgstTotal)}
             </p>
           </div>
           <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-            <p className="text-[11px] font-medium text-slate-500">Total SGST</p>
+            <p className="text-[11px] font-medium text-slate-500">
+              {isHi ? 'कुल SGST' : 'Total SGST'}
+            </p>
             <p className="mt-0.5 text-sm sm:text-base font-bold font-mono tabular-nums text-indigo-700">
               {formatINR(audit.sgstTotal)}
             </p>
           </div>
           <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-            <p className="text-[11px] font-medium text-slate-500">Total Output GST</p>
+            <p className="text-[11px] font-medium text-slate-500">
+              {isHi ? 'कुल आउटपुट GST' : 'Total Output GST'}
+            </p>
             <p className="mt-0.5 text-sm sm:text-base font-bold font-mono tabular-nums text-emerald-700">
               {formatINR(audit.totalGst)}
             </p>
@@ -558,13 +596,21 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
             <Users className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Party Receivables Ledger</h3>
-            <p className="text-[11px] text-slate-500">Outstanding client balances with 1-tap WhatsApp reminder</p>
+            <h3 className="text-sm font-bold text-slate-900">
+              {isHi ? 'पार्टी बकाया लेज़र' : 'Party Receivables Ledger'}
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              {isHi
+                ? '1-टैप WhatsApp रिमाइंडर के साथ ग्राहकों का बकाया हिसाब'
+                : 'Outstanding client balances with 1-tap WhatsApp reminder'}
+            </p>
           </div>
         </div>
 
         {partyBalances.length === 0 ? (
-          <p className="text-xs text-slate-400 italic py-4 text-center">No parties registered yet.</p>
+          <p className="text-xs text-slate-400 italic py-4 text-center">
+            {isHi ? 'अभी कोई पार्टी दर्ज नहीं है।' : 'No parties registered yet.'}
+          </p>
         ) : (
           <div className="divide-y divide-slate-100">
             {partyBalances.map(({ party, billed, paid, pending }) => {
@@ -583,7 +629,9 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
                   <div className="min-w-0">
                     <p className="font-bold text-slate-900 truncate">{party.name}</p>
                     <p className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
-                      Billed {formatINR(billed)} · Paid {formatINR(paid)}
+                      {isHi
+                        ? `कुल बिल ${formatINR(billed)} · जमा ${formatINR(paid)}`
+                        : `Billed ${formatINR(billed)} · Paid ${formatINR(paid)}`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
@@ -594,7 +642,11 @@ export function ReportsScreen({ store, onDownloadPdf, lang, onNotify }: ReportsS
                       href={waUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Share WhatsApp reminder with ${party.name}`}
+                      aria-label={
+                        isHi
+                          ? `${party.name} को WhatsApp रिमाइंडर भेजें`
+                          : `Share WhatsApp reminder with ${party.name}`
+                      }
                       className="min-h-[40px] min-w-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center transition-colors"
                     >
                       <MessageCircle className="w-4 h-4" />
