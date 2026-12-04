@@ -4,7 +4,6 @@ import {
   BookOpen,
   ChevronLeft,
   ClipboardList,
-  FileText,
   Fuel,
   HardHat,
   IndianRupee,
@@ -17,7 +16,6 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { ConfirmDialog } from './ConfirmDialog';
 import { ScreenId } from '../types';
 import { LanguageCode, getTranslation } from '../utils/i18n';
 
@@ -88,7 +86,7 @@ export function Layout({
     <div className="min-h-screen bg-slate-200 flex items-center justify-center p-0 sm:py-4">
       <div className="w-full max-w-[480px] h-dvh sm:h-[92vh] sm:max-h-[92vh] bg-slate-100 text-slate-900 flex flex-col relative sm:rounded-3xl sm:shadow-2xl overflow-hidden border border-slate-300/60">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 bg-navy-900 text-white h-[52px] flex items-center px-4 shrink-0 shadow-md">
+        <header className="sticky top-0 z-30 bg-navy-900 text-white pt-safe min-h-[52px] flex items-center px-4 pb-1 shrink-0 shadow-md">
           <div className="w-full flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -158,7 +156,7 @@ export function Layout({
                   type="button"
                   onClick={() => onNavigate(tab.id)}
                   className={`flex flex-col items-center justify-center min-h-[44px] transition-colors ${
-                    isActive ? 'text-navy-900' : 'text-slate-500 hover:text-slate-800'
+                    isActive ? 'text-navy-900' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span
@@ -168,7 +166,7 @@ export function Layout({
                   >
                     <Icon className="w-4 h-4" />
                   </span>
-                  <span className={`text-[11px] leading-none mt-1 whitespace-nowrap ${isActive ? 'font-bold' : 'font-medium'}`}>
+                  <span className={`text-[11px] leading-none mt-1 whitespace-nowrap ${isActive ? 'font-bold' : 'font-semibold'}`}>
                     {tab.label}
                   </span>
                 </button>
@@ -197,7 +195,7 @@ export function Layout({
             {/* Drawer Panel */}
             <div className="relative w-4/5 max-w-[320px] h-full bg-white text-slate-900 shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
               {/* Drawer Header */}
-              <div className="p-4 bg-navy-900 text-white flex items-center justify-between shrink-0">
+              <div className="pt-safe px-4 pb-4 bg-navy-900 text-white flex items-center justify-between shrink-0">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight truncate">{companyName}</h2>
                   <p className="text-[11px] text-amber-300 font-medium">{getTranslation(lang, 'subtitle')}</p>
@@ -215,7 +213,7 @@ export function Layout({
               {/* Drawer Nav Items */}
               <div className="flex-1 overflow-y-auto p-3 space-y-1 divide-y divide-slate-100">
                 <div className="space-y-1 pb-3">
-                  <p className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                  <p className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
                     {lang === 'hi' ? 'मॉड्यूल और नेविगेशन' : 'Modules & Navigation'}
                   </p>
                   {SIDEBAR_NAV_ITEMS.map((item) => {
@@ -243,7 +241,7 @@ export function Layout({
 
                 {/* Settings & Actions */}
                 <div className="pt-3 space-y-2">
-                  <p className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                  <p className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
                     {lang === 'hi' ? 'सेटिंग्स और टूल्स' : 'Settings & Tools'}
                   </p>
 
