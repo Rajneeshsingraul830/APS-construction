@@ -5,18 +5,18 @@ import {
   ChevronDown,
   ChevronUp,
   HardHat,
-  IndianRupee,
   Pencil,
   Phone,
   Plus,
   Trash2,
   Truck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { FleetStore } from '../hooks/useFleetStore';
-import { Driver, DriverAttendanceStatus, DriverDailyExpense, DriverEntryType, PaymentMode, WageType } from '../types';
+import { Driver, DriverAttendanceStatus, DriverEntryType, PaymentMode, WageType } from '../types';
 import { LanguageCode, getTranslation } from '../utils/i18n';
 import { formatDateIN, formatINR, formatNumberIN, round2, todayISO } from '../utils/format';
 
@@ -54,11 +54,13 @@ interface AdvanceFormState {
   notes: string;
 }
 
+type DailyExpenseCategory = 'Kharchi' | 'Bhatta' | 'Advance' | 'Other';
+
 interface DailyExpenseFormState {
   driverId: string;
   date: string;
   amount: string;
-  category: 'Kharchi' | 'Bhatta' | 'Advance' | 'Other';
+  category: DailyExpenseCategory;
   notes: string;
 }
 
@@ -76,6 +78,8 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
     saveDriverDailyExpense,
     deleteDriverDailyExpense,
   } = store;
+
+  const isHi = lang === 'hi';
 
   const [expandedDriverId, setExpandedDriverId] = useState<string | null>(null);
   const [attendanceDate, setAttendanceDate] = useState<string>(todayISO());
@@ -127,6 +131,27 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
     [data.drivers, wageForm.driverId]
   );
 
+  const formatAttendanceLabel = (status: DriverAttendanceStatus) => {
+    if (status === 'present') {
+      return isHi ? 'उपस्थित' : 'Present';
+    }
+    return isHi ? 'अनुपस्थित' : 'Absent';
+  };
+
+  const formatCategoryLabel = (category: string) => {
+    if (!isHi) return category;
+    switch (category) {
+      case 'Kharchi':
+        return 'खर्ची';
+      case 'Bhatta':
+        return 'भत्ता';
+      case 'Advance':
+        return 'एडवांस';
+      default:
+        return 'अन्य खर्च';
+    }
+  };
+
   const openAddDriver = () => {
     setDriverForm({
       name: '',
@@ -165,7 +190,15 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       dailyBhatta: Math.max(0, Number(driverForm.dailyBhatta) || 0),
     });
     setDriverModalOpen(false);
-    onNotify(driverForm.id ? (lang === 'hi' ? 'ड्राइवर विवरण अपडेट हुआ' : 'Driver details updated') : (lang === 'hi' ? 'ड्राइवर जोड़ा गया' : 'Driver added to Hisab'));
+    onNotify(
+      driverForm.id
+        ? isHi
+          ? 'ड्राइवर विवरण अपडेट हुआ'
+          : 'Driver details updated'
+        : isHi
+        ? 'ड्राइवर जोड़ा गया'
+        : 'Driver added to Hisab'
+    );
   };
 
   const openWageModal = (driver: Driver) => {
@@ -222,7 +255,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       notes: wageForm.notes.trim() || undefined,
     });
     setWageModalOpen(false);
-    onNotify(lang === 'hi' ? 'वेतन और भत्ता सफलताપૂર્વक दर्ज हुआ' : 'Operator wage & bhatta logged successfully');
+    onNotify(isHi ? 'वेतन और भत्ता सफलतापूर्वक दर्ज हुआ' : 'Operator wage & bhatta logged successfully');
   };
 
   const openAdvanceModal = (driver: Driver) => {
@@ -252,7 +285,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       notes: advanceForm.notes.trim() || undefined,
     });
     setAdvanceModalOpen(false);
-    onNotify(lang === 'hi' ? 'एडवांस भुगतान दर्ज किया गया' : 'Advance / payout recorded');
+    onNotify(isHi ? 'एडवांस भुगतान दर्ज किया गया' : 'Advance / payout recorded');
   };
 
   const openDailyExpenseModal = (driver: Driver) => {
@@ -279,19 +312,20 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       notes: dailyExpenseForm.notes.trim() || undefined,
     });
     setDailyExpenseModalOpen(false);
-    onNotify(lang === 'hi' ? 'दैनिक खर्च सफलताપૂર્વक दर्ज हुआ' : 'Daily driver expense recorded successfully');
+    onNotify(isHi ? 'दैनिक खर्च सफलतापूर्वक दर्ज हुआ' : 'Daily driver expense recorded successfully');
   };
 
   const handleMarkAttendance = (driverId: string, status: DriverAttendanceStatus) => {
+    const normalizedStatus: DriverAttendanceStatus = status === 'absent' ? 'absent' : 'present';
     saveDriverAttendance({
       driverId,
       date: attendanceDate || todayISO(),
-      status,
+      status: normalizedStatus,
     });
     onNotify(
-      lang === 'hi'
-        ? `हाज़िरी दर्ज हुई: ${status === 'present' ? 'उपस्थित' : status === 'half' ? 'आधा दिन' : 'अनुपस्थित'}`
-        : `Attendance marked: ${status}`
+      isHi
+        ? `हाज़िरी दर्ज हुई: ${formatAttendanceLabel(normalizedStatus)}`
+        : `Attendance marked: ${normalizedStatus}`
     );
   };
 
@@ -385,7 +419,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                       <h3 className="text-base font-bold text-slate-900 truncate">{driver.name}</h3>
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 inline-flex items-center gap-1">
                         <Truck className="w-3 h-3 text-teal-600" />
-                        {machine?.name ?? (lang === 'hi' ? 'अनसाइंड मशीन' : 'Unassigned Machine')}
+                        {machine?.name ?? (isHi ? 'अनसाइंड मशीन' : 'Unassigned Machine')}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap font-mono">
@@ -394,7 +428,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                         {driver.phone}
                       </span>
                       <span>
-                        ₹{formatNumberIN(driver.baseRate)}/{driver.wageType === WageType.Monthly ? (lang === 'hi' ? 'माह' : 'mo') : (lang === 'hi' ? 'दिन' : 'day')} + ₹{driver.dailyBhatta}/{lang === 'hi' ? 'दिन भत्ता' : 'day bhatta'}
+                        ₹{formatNumberIN(driver.baseRate)}/{driver.wageType === WageType.Monthly ? (isHi ? 'माह' : 'mo') : (isHi ? 'दिन' : 'day')} + ₹{driver.dailyBhatta}/{isHi ? 'दिन भत्ता' : 'day bhatta'}
                       </span>
                     </div>
                   </div>
@@ -405,7 +439,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                         {formatINR(balanceDue)}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        {lang === 'hi' ? 'कमाई' : 'Earned'} {formatINR(totalEarned)} · {lang === 'hi' ? 'भुगतान' : 'Paid'} {formatINR(totalPaidAdvance)}
+                        {isHi ? 'कमाई' : 'Earned'} {formatINR(totalEarned)} · {isHi ? 'भुगतान' : 'Paid'} {formatINR(totalPaidAdvance)}
                       </p>
                     </div>
 
@@ -419,7 +453,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                         className="min-h-[36px] px-3 py-1 rounded-xl bg-navy-900 text-white hover:bg-navy-800 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>{lang === 'hi' ? 'वेतन' : 'Wage'}</span>
+                        <span>{isHi ? 'वेतन' : 'Wage'}</span>
                       </button>
                       <button
                         type="button"
@@ -430,11 +464,11 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                         className="min-h-[36px] px-3 py-1 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                       >
                         <Wallet className="w-3.5 h-3.5" />
-                        <span>{lang === 'hi' ? 'एडवांस' : 'Advance'}</span>
+                        <span>{isHi ? 'एडवांस' : 'Advance'}</span>
                       </button>
                       <button
                         type="button"
-                        aria-label="Expand driver history"
+                        aria-label={isHi ? 'ड्राइवर हिसाब विवरण खोलें या बंद करें' : 'Expand driver history'}
                         className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 transition-colors"
                       >
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -445,12 +479,12 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
 
                 {isExpanded && (
                   <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-slate-100 bg-slate-50/60 space-y-4">
-                    {/* Attendance Marking Section */}
+                    {/* Attendance Marking Section (Present / Absent only) */}
                     <div className="bg-white rounded-xl p-3 border border-slate-200/90 space-y-2">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-navy-900" />
-                          <span>{lang === 'hi' ? 'हाज़िरी (Attendance Control)' : 'Attendance Control'}</span>
+                          <span>{isHi ? 'हाज़िरी (उपस्थित / अनुपस्थित)' : 'Attendance (Present / Absent)'}</span>
                         </span>
                         <input
                           type="date"
@@ -459,48 +493,40 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                           className="min-h-[32px] px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
                         />
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => handleMarkAttendance(driver.id, 'present')}
-                          className={`min-h-[36px] px-2 py-1.5 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1 ${
+                          className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 ${
                             todayAttStatus === 'present'
                               ? 'bg-emerald-600 text-white border-emerald-600'
                               : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                           }`}
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>{lang === 'hi' ? 'उपस्थित (Present)' : 'Present'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMarkAttendance(driver.id, 'half')}
-                          className={`min-h-[36px] px-2 py-1.5 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1 ${
-                            todayAttStatus === 'half'
-                              ? 'bg-amber-600 text-white border-amber-600'
-                              : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                          }`}
-                        >
-                          <span>{lang === 'hi' ? 'आधा दिन (Half)' : 'Half Day'}</span>
+                          <span>{isHi ? 'उपस्थित (Present)' : 'Present'}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleMarkAttendance(driver.id, 'absent')}
-                          className={`min-h-[36px] px-2 py-1.5 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1 ${
+                          className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 ${
                             todayAttStatus === 'absent'
                               ? 'bg-rose-600 text-white border-rose-600'
                               : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
                           }`}
                         >
-                          <span>{lang === 'hi' ? 'अनुपस्थित (Absent)' : 'Absent'}</span>
+                          <X className="w-3.5 h-3.5" />
+                          <span>{isHi ? 'अनुपस्थित (Absent)' : 'Absent'}</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Daily Expense & Ledger Header */}
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <p className="text-xs font-bold text-slate-800">
-                        {lang === 'hi' ? 'हिसाब इतिहास और दैनिक खर्च' : 'Hisab Ledger & Daily Expenses'} ({transactionCount + driverExpenses.length} {lang === 'hi' ? 'एंट्रीज' : 'entries'})
+                        {isHi
+                          ? `हिसाब इतिहास और दैनिक खर्च (${transactionCount + driverExpenses.length} एंट्रीज)`
+                          : `Hisab Ledger & Daily Expenses (${transactionCount + driverExpenses.length} entries)`}
                       </p>
                       <div className="flex items-center gap-2">
                         <button
@@ -509,7 +535,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                           className="min-h-[34px] px-3 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>{lang === 'hi' ? 'दैनिक खर्च' : 'Daily Expense'}</span>
+                          <span>{isHi ? 'दैनिक खर्च' : 'Daily Expense'}</span>
                         </button>
                         <button
                           type="button"
@@ -517,7 +543,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                           className="min-h-[34px] px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{lang === 'hi' ? 'बदलें' : 'Edit'}</span>
+                          <span>{isHi ? 'बदलें' : 'Edit'}</span>
                         </button>
                         <button
                           type="button"
@@ -533,7 +559,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                     <div className="space-y-1.5">
                       {driverTxs.length === 0 && driverExpenses.length === 0 && driverAttendances.length === 0 ? (
                         <p className="text-xs text-slate-400 italic">
-                          {lang === 'hi' ? 'अभी कोई लेन-देन या हाज़िरी दर्ज नहीं है।' : 'No transactions, attendance or expenses recorded yet.'}
+                          {isHi ? 'अभी कोई लेन-देन या हाज़िरी दर्ज नहीं है।' : 'No transactions, attendance or expenses recorded yet.'}
                         </p>
                       ) : (
                         <div className="bg-white rounded-xl border border-slate-200/90 divide-y divide-slate-100 text-xs font-mono">
@@ -542,13 +568,17 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                             <div key={att.id} className="p-2.5 flex items-center justify-between gap-2">
                               <div>
                                 <span className="font-bold px-1.5 py-0.5 rounded text-[10px] bg-sky-50 text-sky-700">
-                                  {lang === 'hi' ? 'हाज़िरी' : 'Attendance'}
+                                  {isHi ? 'हाज़िरी' : 'Attendance'}
                                 </span>
                                 <span className="text-slate-500 ml-2">{formatDateIN(att.date)}</span>
                               </div>
                               <div className="text-right shrink-0">
-                                <span className="font-bold text-slate-700 uppercase">
-                                  {att.status}
+                                <span
+                                  className={`font-bold ${
+                                    att.status === 'absent' ? 'text-rose-600' : 'text-emerald-700'
+                                  }`}
+                                >
+                                  {formatAttendanceLabel(att.status)}
                                 </span>
                                 <button
                                   type="button"
@@ -567,7 +597,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span className="font-bold px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-700">
-                                    {exp.category}
+                                    {formatCategoryLabel(exp.category)}
                                   </span>
                                   <span className="text-slate-500">{formatDateIN(exp.date)}</span>
                                 </div>
@@ -597,14 +627,28 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                               <div key={tx.id} className="p-2.5 flex items-center justify-between gap-2">
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${isWage ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                                      {tx.type}
+                                    <span
+                                      className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${
+                                        isWage ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'
+                                      }`}
+                                    >
+                                      {isWage
+                                        ? isHi
+                                          ? 'वेतन'
+                                          : 'Wage'
+                                        : isHi
+                                        ? 'एडवांस'
+                                        : 'Advance'}
                                     </span>
                                     <span className="text-slate-500">{formatDateIN(tx.date)}</span>
                                   </div>
                                   <p className="text-slate-600 font-sans mt-0.5">
                                     {isWage
-                                      ? `Wage: ₹${formatNumberIN(tx.wageAmount)} + Bhatta: ₹${formatNumberIN(tx.bhattaAmount)}`
+                                      ? isHi
+                                        ? `वेतन: ₹${formatNumberIN(tx.wageAmount)} + भत्ता: ₹${formatNumberIN(tx.bhattaAmount)}`
+                                        : `Wage: ₹${formatNumberIN(tx.wageAmount)} + Bhatta: ₹${formatNumberIN(tx.bhattaAmount)}`
+                                      : isHi
+                                      ? `एडवांस भुगतान (${tx.mode})`
                                       : `Advance Payout (${tx.mode})`}
                                     {tx.notes ? ` · ${tx.notes}` : ''}
                                   </p>
@@ -616,7 +660,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                                   <button
                                     type="button"
                                     onClick={() => deleteDriverTransaction(tx.id)}
-                                    aria-label="Delete transaction"
+                                    aria-label={isHi ? 'लेन-देन हटाएं' : 'Delete transaction'}
                                     className="ml-2 text-slate-300 hover:text-rose-600"
                                   >
                                     <Trash2 className="w-3.5 h-3.5 inline" />
@@ -640,19 +684,19 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       <Modal
         open={driverModalOpen}
         onClose={() => setDriverModalOpen(false)}
-        title={driverForm.id ? (lang === 'hi' ? 'ड्राइवर विवरण बदलें' : 'Edit Operator Details') : (lang === 'hi' ? 'नया ड्राइवर जोड़ें' : 'Add New Operator / Driver')}
+        title={driverForm.id ? (isHi ? 'ड्राइवर विवरण बदलें' : 'Edit Operator Details') : (isHi ? 'नया ड्राइवर जोड़ें' : 'Add New Operator / Driver')}
       >
         <form onSubmit={handleDriverSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {lang === 'hi' ? 'ऑपरेटर का नाम *' : 'Operator Name *'}
+              {isHi ? 'ऑपरेटर का नाम *' : 'Operator Name *'}
             </label>
             <input
               type="text"
               required
               value={driverForm.name}
               onChange={(e) => setDriverForm({ ...driverForm, name: e.target.value })}
-              placeholder={lang === 'hi' ? 'उदा., रमेश कुमार' : 'e.g., Ramesh Kumar'}
+              placeholder={isHi ? 'उदा., रमेश कुमार' : 'e.g., Ramesh Kumar'}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
             />
           </div>
@@ -660,7 +704,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'मोबाइल नंबर *' : 'Mobile Number *'}
+                {isHi ? 'मोबाइल नंबर *' : 'Mobile Number *'}
               </label>
               <input
                 type="tel"
@@ -668,13 +712,13 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
                 maxLength={10}
                 value={driverForm.phone}
                 onChange={(e) => setDriverForm({ ...driverForm, phone: e.target.value.replace(/\D/g, '') })}
-                placeholder={lang === 'hi' ? 'उदा., 9823045612' : 'e.g., 9823045612'}
+                placeholder={isHi ? 'उदा., 9823045612' : 'e.g., 9823045612'}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'असाइन मशीन' : 'Assigned Machine'}
+                {isHi ? 'असाइन मशीन' : 'Assigned Machine'}
               </label>
               <select
                 value={driverForm.machineId}
@@ -693,20 +737,20 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'वेतन प्रकार' : 'Wage Type'}
+                {isHi ? 'वेतन प्रकार' : 'Wage Type'}
               </label>
               <select
                 value={driverForm.wageType}
                 onChange={(e) => setDriverForm({ ...driverForm, wageType: e.target.value as WageType })}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
               >
-                <option value={WageType.Monthly}>{lang === 'hi' ? 'मासिक वेतन' : 'Monthly Salary'}</option>
-                <option value={WageType.Daily}>{lang === 'hi' ? 'दैनिक मजदूरी' : 'Daily Wage'}</option>
+                <option value={WageType.Monthly}>{isHi ? 'मासिक वेतन' : 'Monthly Salary'}</option>
+                <option value={WageType.Daily}>{isHi ? 'दैनिक मजदूरी' : 'Daily Wage'}</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'बेसिक दर (₹)' : 'Base Rate (₹)'}
+                {isHi ? 'बेसिक दर (₹)' : 'Base Rate (₹)'}
               </label>
               <input
                 type="number"
@@ -721,7 +765,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'दैनिक भत्ता (₹/दिन)' : 'Daily Bhatta (₹/day)'}
+                {isHi ? 'दैनिक भत्ता (₹/दिन)' : 'Daily Bhatta (₹/day)'}
               </label>
               <input
                 type="number"
@@ -758,13 +802,13 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       <Modal
         open={wageModalOpen}
         onClose={() => setWageModalOpen(false)}
-        title={`${lang === 'hi' ? 'वेतन और भत्ता दर्ज करें' : 'Log Wage & Bhatta'} — ${activeWageDriver?.name ?? ''}`}
+        title={`${isHi ? 'वेतन और भत्ता दर्ज करें' : 'Log Wage & Bhatta'} — ${activeWageDriver?.name ?? ''}`}
       >
         <form onSubmit={handleWageSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'तारीख *' : 'Date *'}
+                {isHi ? 'तारीख *' : 'Date *'}
               </label>
               <input
                 type="date"
@@ -776,12 +820,20 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {activeWageDriver?.wageType === WageType.Monthly ? (lang === 'hi' ? 'महीने / शिफ्ट फैक्टर' : 'Months / Shift Factor') : (lang === 'hi' ? 'दिन काम किया' : 'Days Worked')} *
+                {activeWageDriver?.wageType === WageType.Monthly
+                  ? isHi
+                    ? 'महीने / शिफ्ट फैक्टर'
+                    : 'Months / Shift Factor'
+                  : isHi
+                  ? 'दिन काम किया'
+                  : 'Days Worked'}{' '}
+                *
               </label>
               <input
                 type="number"
-                step="0.5"
-                min="0.5"
+                step="any"
+                min="0"
+                inputMode="decimal"
                 required
                 value={wageForm.units}
                 onChange={(e) => handleWageTypeUnitsChange(e.target.value)}
@@ -793,7 +845,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'वेतन राशि (₹)' : 'Calculated Wage (₹)'}
+                {isHi ? 'वेतन राशि (₹)' : 'Calculated Wage (₹)'}
               </label>
               <input
                 type="number"
@@ -806,7 +858,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'भत्ता राशि (₹)' : 'Bhatta Amount (₹)'}
+                {isHi ? 'भत्ता राशि (₹)' : 'Bhatta Amount (₹)'}
               </label>
               <input
                 type="number"
@@ -821,13 +873,13 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {lang === 'hi' ? 'टिप्पणी / विवरण' : 'Notes / Remarks'}
+              {isHi ? 'टिप्पणी / विवरण' : 'Notes / Remarks'}
             </label>
             <input
               type="text"
               value={wageForm.notes}
               onChange={(e) => setWageForm({ ...wageForm, notes: e.target.value })}
-              placeholder={lang === 'hi' ? 'उदा., इस महीने 26 दिन काम' : 'e.g., Worked 26 days this month'}
+              placeholder={isHi ? 'उदा., इस महीने 26 दिन काम' : 'e.g., Worked 26 days this month'}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
             />
           </div>
@@ -854,13 +906,13 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       <Modal
         open={advanceModalOpen}
         onClose={() => setAdvanceModalOpen(false)}
-        title={lang === 'hi' ? 'खर्ची / एडवांस भुगतान दर्ज करें' : 'Record Kharchi / Advance Payout'}
+        title={isHi ? 'खर्ची / एडवांस भुगतान दर्ज करें' : 'Record Kharchi / Advance Payout'}
       >
         <form onSubmit={handleAdvanceSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'तारीख *' : 'Date *'}
+                {isHi ? 'तारीख *' : 'Date *'}
               </label>
               <input
                 type="date"
@@ -872,7 +924,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'एडवांस राशि (₹) *' : 'Advance Amount (₹) *'}
+                {isHi ? 'एडवांस राशि (₹) *' : 'Advance Amount (₹) *'}
               </label>
               <input
                 type="number"
@@ -890,7 +942,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {lang === 'hi' ? 'भुगतान माध्यम' : 'Payment Mode'}
+              {isHi ? 'भुगतान माध्यम' : 'Payment Mode'}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[PaymentMode.Cash, PaymentMode.UPI, PaymentMode.Bank].map((mode) => (
@@ -912,13 +964,13 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {lang === 'hi' ? 'नोट / कारण (वैकल्पिक)' : 'Notes / Reason (Optional)'}
+              {isHi ? 'नोट / कारण (वैकल्पिक)' : 'Notes / Reason (Optional)'}
             </label>
             <input
               type="text"
               value={advanceForm.notes}
               onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
-              placeholder={lang === 'hi' ? 'उदा., साइट पर डीजल खर्ची' : 'e.g., Diesel kharchi given at site'}
+              placeholder={isHi ? 'उदा., साइट पर डीजल खर्ची' : 'e.g., Diesel kharchi given at site'}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
             />
           </div>
@@ -945,13 +997,13 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
       <Modal
         open={dailyExpenseModalOpen}
         onClose={() => setDailyExpenseModalOpen(false)}
-        title={lang === 'hi' ? 'दैनिक खर्च / खर्ची दर्ज करें' : 'Record Daily Expense / Kharchi'}
+        title={isHi ? 'दैनिक खर्च / खर्ची दर्ज करें' : 'Record Daily Expense / Kharchi'}
       >
         <form onSubmit={handleDailyExpenseSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'तारीख *' : 'Date *'}
+                {isHi ? 'तारीख *' : 'Date *'}
               </label>
               <input
                 type="date"
@@ -963,7 +1015,7 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {lang === 'hi' ? 'खर्च राशि (₹) *' : 'Expense Amount (₹) *'}
+                {isHi ? 'खर्च राशि (₹) *' : 'Expense Amount (₹) *'}
               </label>
               <input
                 type="number"
@@ -982,29 +1034,34 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {lang === 'hi' ? 'खर्च श्रेणी' : 'Category'}
+              {isHi ? 'खर्च श्रेणी' : 'Category'}
             </label>
             <select
               value={dailyExpenseForm.category}
-              onChange={(e) => setDailyExpenseForm({ ...dailyExpenseForm, category: e.target.value as any })}
+              onChange={(e) =>
+                setDailyExpenseForm({
+                  ...dailyExpenseForm,
+                  category: e.target.value as DailyExpenseCategory,
+                })
+              }
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
             >
-              <option value="Kharchi">{lang === 'hi' ? 'खर्ची / चाय-नाश्ता (Kharchi)' : 'Kharchi / Tea'}</option>
-              <option value="Bhatta">{lang === 'hi' ? 'दैनिक भत्ता (Bhatta)' : 'Daily Bhatta'}</option>
-              <option value="Advance">{lang === 'hi' ? 'अग्रिम (Advance)' : 'Advance'}</option>
-              <option value="Other">{lang === 'hi' ? 'अन्य खर्च (Other)' : 'Other'}</option>
+              <option value="Kharchi">{isHi ? 'खर्ची / चाय-नाश्ता (Kharchi)' : 'Kharchi / Tea'}</option>
+              <option value="Bhatta">{isHi ? 'दैनिक भत्ता (Bhatta)' : 'Daily Bhatta'}</option>
+              <option value="Advance">{isHi ? 'अग्रिम (Advance)' : 'Advance'}</option>
+              <option value="Other">{isHi ? 'अन्य खर्च (Other)' : 'Other'}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {lang === 'hi' ? 'नोट / विवरण (वैकल्पिक)' : 'Notes / Remarks (Optional)'}
+              {isHi ? 'नोट / विवरण (वैकल्पिक)' : 'Notes / Remarks (Optional)'}
             </label>
             <input
               type="text"
               value={dailyExpenseForm.notes}
               onChange={(e) => setDailyExpenseForm({ ...dailyExpenseForm, notes: e.target.value })}
-              placeholder={lang === 'hi' ? 'उदा., साइट पर चाय पानी' : 'e.g., Site tea / kharchi'}
+              placeholder={isHi ? 'उदा., साइट पर चाय पानी' : 'e.g., Site tea / kharchi'}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900"
             />
           </div>
@@ -1034,11 +1091,15 @@ export function DriversScreen({ store, lang, onNotify }: DriversScreenProps) {
           if (deleteDriverTarget) {
             deleteDriver(deleteDriverTarget.id);
             setDeleteDriverTarget(null);
-            onNotify(lang === 'hi' ? 'ड्राइवर को हिसाब से हटा दिया गया' : 'Driver removed from Hisab', 'info');
+            onNotify(isHi ? 'ड्राइवर को हिसाब से हटा दिया गया' : 'Driver removed from Hisab', 'info');
           }
         }}
-        title={lang === 'hi' ? 'ड्राइवर हटाएं?' : 'Remove Driver?'}
-        message={lang === 'hi' ? 'क्या आप इस ड्राइवर और उनके सभी लेन-देन इतिहास को हटाना चाहते हैं?' : 'Are you sure you want to remove this driver and their transaction history?'}
+        title={isHi ? 'ड्राइवर हटाएं?' : 'Remove Driver?'}
+        message={
+          isHi
+            ? 'क्या आप इस ड्राइवर और उनके सभी लेन-देन इतिहास को हटाना चाहते हैं?'
+            : 'Are you sure you want to remove this driver and their transaction history?'
+        }
         confirmLabel={getTranslation(lang, 'delete')}
         destructive
       />
