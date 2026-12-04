@@ -1,0 +1,6 @@
+{
+  "name": "APS construction",
+  "description": "Mobile-first fleet, billing, GST, diesel, expense, and driver hisab manager in Indian Rupees (₹) for construction and earthmoving machinery rental businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
